@@ -1,0 +1,53 @@
+name: Release
+
+# On a v* tag: test, build and publish @resolvena/react-native with
+# provenance, publish the same build under the previous brand's name
+# (scripts/publish-alias.mjs), and make the GitHub release.
+#
+# Secrets: NPM_TOKEN publishes @resolvena/*; LEGACY_NPM_TOKEN, of the npm
+# account that owns the previous brand's scope, publishes that name.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write # npm provenance
+
+jobs:
+  publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    if: github.repository == 'Resolvena/resolvena-react-native'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck && pnpm test && pnpm build
+      - name: Check the tag matches package.json
+        run: test "v$(node -p 'require("./package.json").version')" = "$GITHUB_REF_NAME"
+      - name: Publish @resolvena/react-native
+        run: |
+          if npm view "$(node -p 'require("./package.json").name')@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
+            echo "Already on npm."
+          else
+            pnpm publish --no-git-checks --access public
+          fi
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+      - name: Publish the same version under the previous name
+        run: node scripts/publish-alias.mjs
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.LEGACY_NPM_TOKEN }}
+          NPM_CONFIG_PROVENANCE: "true"
+          ALIAS_WAIT_SECONDS: "600"
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
