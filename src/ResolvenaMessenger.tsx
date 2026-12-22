@@ -16,8 +16,9 @@ export interface ResolvenaMessengerHandle {
   /** Tell the messenger who is signed in, after it has opened.
    *
    *  This is a claim, the way the web loader's `identify()` is one: a
-   *  proven identity has to be in `options.user` when the messenger opens,
-   *  because it travels in the boot request. */
+   *  proven identity has to be in `options.userToken` (recommended) or
+   *  `options.user` when the messenger opens, because it travels in the
+   *  boot request. */
   identify(user: ResolvenaUser): void;
   /** Load the messenger again — after the network came back, say. */
   reload(): void;
@@ -62,7 +63,7 @@ const HOST_MESSAGE = "dastyar24-host";
  *
  *  ```tsx
  *  <ResolvenaMessenger
- *    options={{ workspaceKey: "d24_pk_…", locale: "fa", user: { id: "u_1024", hash, name: "Sara" } }}
+ *    options={{ workspaceKey: "d24_pk_…", locale: "fa", userToken }}
  *    onClose={() => navigation.goBack()}
  *    onUnread={setUnread}
  *  />

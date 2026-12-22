@@ -33,6 +33,25 @@ describe("ResolvenaMessenger", () => {
     );
   });
 
+  it("loads the messenger with a JWT only in the URL fragment", () => {
+    const token = "header.payload.sig";
+    act(() => {
+      create(
+        <ResolvenaMessenger
+          options={{
+            workspaceKey: "d24_pk_abc",
+            locale: "en",
+            userToken: token,
+            user: { id: "u1", hash: "deadbeef" },
+          }}
+        />,
+      );
+    });
+    expect(calls.props?.source.uri).toBe(
+      `https://resolvena.com/en/widget?key=d24_pk_abc&theme=light&app=1#ut=${encodeURIComponent(token)}`,
+    );
+  });
+
   it("turns the bridge's messages into callbacks, and the unread count only on change", () => {
     const onReady = vi.fn();
     const onState = vi.fn();
