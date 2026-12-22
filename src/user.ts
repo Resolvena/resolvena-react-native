@@ -1,13 +1,17 @@
 /**
  * Who is signed in to the app, as the messenger is told.
  *
- * With `id` and `hash` the identity is *proven*: your server signs the id
- * with the workspace's identity secret (`hmac_sha256(secret, id)`, hex), and
- * Resolvena checks the signature before trusting a word. Without `hash` the
- * details are still sent, as a claim — useful, and the inbox marks it as one.
+ * The recommended proof is a short-lived HS256 JWT in `options.userToken`,
+ * minted on your backend. This `ResolvenaUser` shape is the legacy HMAC
+ * path, kept for existing integrations: with `id` and `hash` the identity
+ * is *proven* for the id only (`hmac_sha256(secret, id)`, hex). Name,
+ * email and plan sent alongside a hash are unverified claims. Without
+ * `hash` the details are still sent, as a claim — useful, and the inbox
+ * marks it as one.
  *
- * Never compute the hash in the app. The secret must not ship inside an app
- * bundle; the hash comes from your backend, usually with the session.
+ * Never compute the hash in the app, and never mint a JWT there. The
+ * identity secret must not ship inside an app bundle; the hash or the
+ * token comes from your backend, usually with the session.
  */
 export interface ResolvenaUser {
   /** Your own id for the user. This is what gets signed. */

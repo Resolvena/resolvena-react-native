@@ -1,7 +1,7 @@
 {
   "name": "@resolvena/react-native",
   "version": "0.1.0",
-  "description": "The Resolvena support messenger inside a React Native app: one component over react-native-webview, with a proven signed-in user and a close signal.",
+  "description": "The Resolvena support messenger inside a React Native app: one component over react-native-webview, with a JWT-proven signed-in user and a close signal.",
   "license": "MIT",
   "author": "Resolvena",
   "homepage": "https://github.com/Resolvena/resolvena-react-native#readme",

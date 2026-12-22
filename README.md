@@ -44,6 +44,36 @@ That is a full-screen messenger on a screen of its own; its close button fires `
 
 ## Who is signed in
 
+The recommended proof is a short-lived **JWT (HS256)** minted on **your backend** with the workspace identity secret (Settings → Install → Create a signing key). Every field inside a valid token — `sub` (your user id) plus optional `name`, `email`, `phone`, `plan` and `attributes` — is stored as a verified fact.
+
+```tsx
+<ResolvenaMessenger
+  options={{
+    workspaceKey: "d24_pk_…",
+    userToken: session.resolvenaUserToken, // HS256 JWT from YOUR server
+  }}
+/>
+```
+
+**Mint the JWT on your server.** Fetch a short-lived `userToken` from an authenticated endpoint on your backend, the same way you fetch any other session credential. **Never ship `identity_secret` in the React Native app bundle** — an app bundle is public — and never sign the token in the app. A typical token lasts one hour (`exp` is required; the messenger accepts at most 24 hours).
+
+This package puts the JWT **only in the URL fragment** (`#ut=…`). The messenger reads `ut` from `window.location.hash`. Fragments stay on the device: they are not sent to HTTP servers and they are not written to access logs.
+
+When `userToken` is set, it is the identity proof. Legacy `user` fields are left off the address so the two proofs do not conflict.
+
+A proven identity has to be there when the messenger opens, because it travels in the boot request. Someone who signs in after the messenger opened can be introduced through the ref, as a claim:
+
+```tsx
+const messenger = useRef<ResolvenaMessengerHandle>(null);
+messenger.current?.identify({ id: "u_1024", name: "Sara", email: "sara@example.com" });
+```
+
+`identify()` never overwrites a field that a JWT already verified. To prove a new identity, open the messenger again with a fresh `userToken`.
+
+### Legacy HMAC
+
+Existing integrations that pass `user` with `id` and `hash` keep working when `userToken` is not set:
+
 ```tsx
 <ResolvenaMessenger
   options={{
@@ -59,16 +89,7 @@ That is a full-screen messenger on a screen of its own; its close button fires `
 />
 ```
 
-With `id` and `hash` the identity is **proven**: your server signs the id with the workspace's identity secret (Settings → Install), and Resolvena checks the signature before trusting the name and email. That is what lets the agent hand a customer their own orders. Without `hash` the details are still sent, as a claim, and the inbox marks them as one.
-
-Never compute the hash in the app — the secret must not ship inside an app bundle. Ask your backend for it with the session.
-
-Someone who signs in after the messenger opened can be introduced through the ref, as a claim:
-
-```tsx
-const messenger = useRef<ResolvenaMessengerHandle>(null);
-messenger.current?.identify({ id: "u_1024", name: "Sara", email: "sara@example.com" });
-```
+With `id` and `hash` the id is **proven**. Name, email and plan sent with a hash are unverified claims. Without `hash` the details are still sent, as a claim, and the inbox marks them as one. Compute the hash on your backend; the identity secret stays off the device.
 
 ## What it tells you
 
